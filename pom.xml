@@ -1,0 +1,255 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="
+         http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.orangehrm</groupId>
+    <artifactId>orangehrm-ui-automation</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+
+        <!-- Current Allure Maven plugin requires JDK 17+ -->
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+
+        <project.build.sourceEncoding>
+            UTF-8
+        </project.build.sourceEncoding>
+
+        <selenium.version>4.35.0</selenium.version>
+        <cucumber.version>7.20.1</cucumber.version>
+        <junit.version>4.13.2</junit.version>
+
+        <webdrivermanager.version>
+            6.2.0
+        </webdrivermanager.version>
+
+        <allure.version>2.29.0</allure.version>
+        <allure.maven.version>3.0.2</allure.maven.version>
+
+        <log4j.version>2.25.1</log4j.version>
+        <surefire.version>3.5.2</surefire.version>
+
+    </properties>
+
+    <dependencies>
+
+        <!-- Selenium WebDriver -->
+        <dependency>
+            <groupId>
+                org.seleniumhq.selenium
+            </groupId>
+
+            <artifactId>
+                selenium-java
+            </artifactId>
+
+            <version>
+                ${selenium.version}
+            </version>
+        </dependency>
+
+        <!-- Browser driver management -->
+        <dependency>
+            <groupId>
+                io.github.bonigarcia
+            </groupId>
+
+            <artifactId>
+                webdrivermanager
+            </artifactId>
+
+            <version>
+                ${webdrivermanager.version}
+            </version>
+        </dependency>
+
+        <!-- Cucumber Java -->
+        <dependency>
+            <groupId>
+                io.cucumber
+            </groupId>
+
+            <artifactId>
+                cucumber-java
+            </artifactId>
+
+            <version>
+                ${cucumber.version}
+            </version>
+
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Cucumber JUnit 4 integration -->
+        <dependency>
+            <groupId>
+                io.cucumber
+            </groupId>
+
+            <artifactId>
+                cucumber-junit
+            </artifactId>
+
+            <version>
+                ${cucumber.version}
+            </version>
+
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JUnit 4 -->
+        <dependency>
+            <groupId>
+                junit
+            </groupId>
+
+            <artifactId>
+                junit
+            </artifactId>
+
+            <version>
+                ${junit.version}
+            </version>
+
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Allure Cucumber adapter -->
+        <dependency>
+            <groupId>
+                io.qameta.allure
+            </groupId>
+
+            <artifactId>
+                allure-cucumber7-jvm
+            </artifactId>
+
+            <version>
+                ${allure.version}
+            </version>
+
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Log4j2 API -->
+        <dependency>
+            <groupId>
+                org.apache.logging.log4j
+            </groupId>
+
+            <artifactId>
+                log4j-api
+            </artifactId>
+
+            <version>
+                ${log4j.version}
+            </version>
+        </dependency>
+
+        <!-- Log4j2 implementation -->
+        <dependency>
+            <groupId>
+                org.apache.logging.log4j
+            </groupId>
+
+            <artifactId>
+                log4j-core
+            </artifactId>
+
+            <version>
+                ${log4j.version}
+            </version>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+
+        <plugins>
+
+            <!-- Executes the Cucumber JUnit runner -->
+            <plugin>
+                <groupId>
+                    org.apache.maven.plugins
+                </groupId>
+
+                <artifactId>
+                    maven-surefire-plugin
+                </artifactId>
+
+                <version>
+                    ${surefire.version}
+                </version>
+
+                <configuration>
+
+                    <includes>
+                        <include>
+                            **/TestRunner.java
+                        </include>
+                    </includes>
+
+                </configuration>
+            </plugin>
+
+            <!-- Generates the Allure HTML report -->
+            <plugin>
+                <groupId>
+                    io.qameta.allure
+                </groupId>
+
+                <artifactId>
+                    allure-maven
+                </artifactId>
+
+                <version>
+                    ${allure.maven.version}
+                </version>
+
+                <configuration>
+
+                    <!-- Directory containing raw result JSON files -->
+                    <resultsDirectory>
+                        ${project.build.directory}/allure-results
+                    </resultsDirectory>
+
+                    <!-- Permanent HTML report directory -->
+                    <reportDirectory>
+                        ${project.build.directory}/allure-report
+                    </reportDirectory>
+
+                </configuration>
+
+                <executions>
+
+                    <execution>
+                        <id>
+                            generate-allure-report
+                        </id>
+
+                        <!-- Runs after tests complete -->
+                        <phase>
+                            verify
+                        </phase>
+
+                        <goals>
+                            <goal>
+                                report
+                            </goal>
+                        </goals>
+
+                    </execution>
+
+                </executions>
+            </plugin>
+
+        </plugins>
+
+    </build>
+
+</project>
