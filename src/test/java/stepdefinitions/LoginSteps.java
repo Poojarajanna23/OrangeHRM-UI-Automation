@@ -1,12 +1,12 @@
 package stepdefinitions;
 
 import factory.DriverFactory;
-import utils.ConfigReader;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
-import org.junit.jupiter.api.Assertions;
+import org.junit.Assert;
 import pages.DashboardPage;
 import pages.LoginPage;
+import utils.ConfigReader;
 
 public class LoginSteps {
 
@@ -33,9 +33,9 @@ public class LoginSteps {
 
         initializePages();
 
-        Assertions.assertTrue(
-                loginPage.isLoginPageDisplayed(),
-                "Login page is not displayed."
+        Assert.assertTrue(
+                "Login page is not displayed.",
+                loginPage.isLoginPageDisplayed()
         );
     }
 
@@ -54,9 +54,9 @@ public class LoginSteps {
 
         loginPage.clickLogin();
 
-        Assertions.assertTrue(
-                dashboardPage.isDashboardDisplayed(),
-                "Dashboard page was not displayed."
+        Assert.assertTrue(
+                "Dashboard was not displayed after login.",
+                dashboardPage.isDashboardDisplayed()
         );
     }
 
@@ -65,7 +65,8 @@ public class LoginSteps {
 
         initializePages();
 
-        Assertions.assertTrue(
+        Assert.assertTrue(
+                "Dashboard was not displayed after login.",
                 dashboardPage.isDashboardDisplayed()
         );
     }
