@@ -1,63 +1,160 @@
 package pages;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import utils.WaitUtils;
 
 public class NavigationPage {
 
-    private static final Logger LOGGER =
-            LogManager.getLogger(
-                    NavigationPage.class
+    private final WebDriver driver;
+
+    private final By dashboardMenu =
+            By.xpath("//span[normalize-space()='Dashboard']");
+
+    private final By adminMenu =
+            By.xpath("//span[normalize-space()='Admin']");
+
+    private final By pimMenu =
+            By.xpath("//span[normalize-space()='PIM']");
+
+    private final By leaveMenu =
+            By.xpath("//span[normalize-space()='Leave']");
+
+    private final By timeMenu =
+            By.xpath("//span[normalize-space()='Time']");
+
+    private final By recruitmentMenu =
+            By.xpath("//span[normalize-space()='Recruitment']");
+
+    private final By myInfoMenu =
+            By.xpath("//span[normalize-space()='My Info']");
+
+    private final By performanceMenu =
+            By.xpath("//span[normalize-space()='Performance']");
+
+    private final By directoryMenu =
+            By.xpath("//span[normalize-space()='Directory']");
+
+    private final By maintenanceMenu =
+            By.xpath("//span[normalize-space()='Maintenance']");
+
+    private final By claimMenu =
+            By.xpath("//span[normalize-space()='Claim']");
+
+    private final By buzzMenu =
+            By.xpath("//span[normalize-space()='Buzz']");
+
+    private final By addEmployeeTab =
+            By.xpath("//a[normalize-space()='Add Employee']");
+
+    private final By employeeListTab =
+            By.xpath("//a[normalize-space()='Employee List']");
+
+    private final By reportsTab =
+            By.xpath("//a[normalize-space()='Reports']");
+
+    private final By sidePanelToggle =
+            By.cssSelector(
+                    "button.oxd-main-menu-button"
             );
 
-    private final WaitUtils waitUtils;
-
     public NavigationPage(WebDriver driver) {
-        this.waitUtils = new WaitUtils(driver);
+        this.driver = driver;
     }
 
-    public void selectModule(
-            String moduleName) {
+    public void navigateToDashboard() {
+        clickMenu(dashboardMenu);
+        WaitUtils.waitForUrlContains("/dashboard");
+    }
 
-        LOGGER.info(
-                "Selecting module: {}",
-                moduleName
-        );
+    public void navigateToAdmin() {
+        clickMenu(adminMenu);
+        WaitUtils.waitForUrlContains("/admin");
+    }
 
-        By moduleLocator =
-                By.xpath(
-                        "//span[normalize-space()='"
-                                + moduleName
-                                + "']"
-                );
+    public void navigateToPim() {
+        clickMenu(pimMenu);
+        WaitUtils.waitForUrlContains("/pim");
+    }
 
-        waitUtils
-                .waitForClickability(moduleLocator)
+    public void navigateToLeave() {
+        clickMenu(leaveMenu);
+        WaitUtils.waitForUrlContains("/leave");
+    }
+
+    public void navigateToTime() {
+        clickMenu(timeMenu);
+        WaitUtils.waitForUrlContains("/time");
+    }
+
+    public void navigateToRecruitment() {
+        clickMenu(recruitmentMenu);
+        WaitUtils.waitForUrlContains("/recruitment");
+    }
+
+    public void navigateToMyInfo() {
+        clickMenu(myInfoMenu);
+        WaitUtils.waitForUrlContains("/viewPersonalDetails");
+    }
+
+    public void navigateToPerformance() {
+        clickMenu(performanceMenu);
+        WaitUtils.waitForUrlContains("/performance");
+    }
+
+    public void navigateToDirectory() {
+        clickMenu(directoryMenu);
+        WaitUtils.waitForUrlContains("/directory");
+    }
+
+    public void navigateToMaintenance() {
+        clickMenu(maintenanceMenu);
+    }
+
+    public void navigateToClaim() {
+        clickMenu(claimMenu);
+        WaitUtils.waitForUrlContains("/claim");
+    }
+
+    public void navigateToBuzz() {
+        clickMenu(buzzMenu);
+        WaitUtils.waitForUrlContains("/buzz");
+    }
+
+    public void navigateToAddEmployee() {
+        navigateToPim();
+
+        WaitUtils.waitForClickability(addEmployeeTab)
+                .click();
+
+        WaitUtils.waitForUrlContains("/addEmployee");
+    }
+
+    public void navigateToEmployeeList() {
+        navigateToPim();
+
+        WaitUtils.waitForClickability(employeeListTab)
+                .click();
+
+        WaitUtils.waitForUrlContains("/viewEmployeeList");
+    }
+
+    public void navigateToReports() {
+        navigateToPim();
+
+        WaitUtils.waitForClickability(reportsTab)
+                .click();
+
+        WaitUtils.waitForUrlContains("/viewDefinedPredefinedReports");
+    }
+
+    public void toggleSidePanel() {
+        WaitUtils.waitForClickability(sidePanelToggle)
                 .click();
     }
 
-    public boolean isPageHeadingDisplayed(
-            String heading) {
-
-        LOGGER.info(
-                "Verifying heading: {}",
-                heading
-        );
-
-        By headingLocator =
-                By.xpath(
-                        "//h6[normalize-space()='"
-                                + heading
-                                + "']"
-                );
-
-        return waitUtils
-                .waitForVisibility(
-                        headingLocator
-                )
-                .isDisplayed();
+    private void clickMenu(By menuLocator) {
+        WaitUtils.waitForClickability(menuLocator)
+                .click();
     }
 }

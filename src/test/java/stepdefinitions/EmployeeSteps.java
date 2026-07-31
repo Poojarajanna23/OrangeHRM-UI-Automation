@@ -1,85 +1,157 @@
 package stepdefinitions;
 
-import factory.DriverFactory;
+import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import model.EmployeeData;
-import org.junit.Assert;
-import org.openqa.selenium.By;
+import org.junit.jupiter.api.Assertions;
 import pages.AddEmployeePage;
+import pages.DashboardPage;
+import pages.LoginPage;
 import pages.NavigationPage;
-import utils.TestDataFactory;
-import utils.WaitUtils;
 
 public class EmployeeSteps {
 
-    private AddEmployeePage addEmployeePage;
+    private LoginPage loginPage;
+    private DashboardPage dashboardPage;
     private NavigationPage navigationPage;
-    private WaitUtils waitUtils;
+    private AddEmployeePage addEmployeePage;
 
-    private EmployeeData employeeData;
-
+    /*
+     * Initialize page objects only after the driver has been created
+     * by the Cucumber @Before hook.
+     */
     private void initializePages() {
+        if (loginPage == null) {
+            loginPage = new LoginPage(
+                    DriverFactory.getDriver()
+            );
+        }
+
+        if (dashboardPage == null) {
+            dashboardPage = new DashboardPage(
+                    DriverFactory.getDriver()
+            );
+        }
+
+        if (navigationPage == null) {
+            navigationPage = new NavigationPage(
+                    DriverFactory.getDriver()
+            );
+        }
 
         if (addEmployeePage == null) {
-
-            addEmployeePage =
-                    new AddEmployeePage(
-                            DriverFactory.getDriver()
-                    );
-
-            navigationPage =
-                    new NavigationPage(
-                            DriverFactory.getDriver()
-                    );
-
-            waitUtils =
-                    new WaitUtils(
-                            DriverFactory.getDriver()
-                    );
+            addEmployeePage = new AddEmployeePage(
+                    DriverFactory.getDriver()
+            );
         }
     }
 
-    @Given("I navigate to Add Employee")
-    public void navigateToAddEmployee() {
-
+    @Given("the user is logged into OrangeHRM")
+    public void theUserIsLoggedIntoOrangeHrm() {
         initializePages();
 
-        navigationPage.selectModule("PIM");
+        loginPage.enterUsername(
+                ConfigReader.getOrangeHrmUsername()
+        );
 
-        By addEmployeeLink =
-                By.xpath(
-                        "//a[normalize-space()='Add Employee']"
-                );
+        loginPage.enterPassword(
+                ConfigReader.getOrangeHrmPassword()
+        );
 
-        waitUtils
-                .waitForClickability(
-                        addEmployeeLink
-                )
-                .click();
+        loginPage.clickLogin();
+
+        Assertions.assertTrue(
+                dashboardPage.isDashboardDisplayed(),
+                "Dashboard was not displayed after login."
+        );
     }
 
-    @When("I create an employee with unique test data")
-    public void createEmployee() {
-
+    @When("the user navigates to the Add Employee page")
+    public void theUserNavigatesToTheAddEmployeePage() {
         initializePages();
 
-        employeeData =
-                TestDataFactory
-                        .createUniqueEmployee();
+        navigationPage.navigateToAddEmployee();
 
-        addEmployeePage
-                .createEmployee(employeeData);
+        Assertions.assertTrue(
+                addEmployeePage.isAddEmployeePageDisplayed(),
+                "Add Employee page was not displayed."
+        );
     }
 
-    @Then("the employee personal details page should be displayed")
-    public void verifyEmployeeCreated() {
+    @When("the user enters first name {string}")
+    public void theUserEntersFirstName(String firstName) {
+        initializePages();
+        addEmployeePage.enterFirstName(firstName);
+    }
 
-        Assert.assertTrue(
-                "Employee Personal Details page was not displayed",
-                addEmployeePage
-                        .isPersonalDetailsDisplayed()
+    @And("the user enters middle name {string}")
+    public void theUserEntersMiddleName(String middleName) {
+        initializePages();
+        addEmployeePage.enterMiddleName(middleName);
+    }
+
+    @And("the user enters last name {string}")
+    public void theUserEntersLastName(String lastName) {
+        initializePages();
+        addEmployeePage.enterLastName(lastName);
+    }
+
+    @And("the user enters employee ID {string}")
+    public void theUserEntersEmployeeId(String employeeId) {
+        initializePages();
+        addEmployeePage.enterEmployeeId(employeeId);
+    }
+
+    @And("the user saves the employee")
+    public void theUserSavesTheEmployee() {
+        initializePages();
+        addEmployeePage.clickSave();
+    }
+
+    @Then("the employee should be created successfully")
+    public void theEmployeeShouldBeCreatedSuccessfully() {
+        initializePages();
+
+        Assertions.assertTrue(
+                addEmployeePage.isEmployeeCreatedSuccessfully(),
+                "The Personal Details page was not displayed."
+        );
+    }
+
+    @When(
+            "the user adds an employee with first name {string} and last name {string}"
+    )
+    public void theUserAddsAnEmployeeWithFirstAndLastName(
+            String firstName,
+            String lastName
+    ) {
+        initializePages();
+
+        navigationPage.navigateToAddEmployee();
+
+        addEmployeePage.addEmployee(
+                firstName,
+                lastName
+        );
+    }
+
+    @When(
+            "the user adds an employee with first name {string}, middle name {string}, and last name {string}"
+    )
+    public void theUserAddsAnEmployeeWithFullName(
+            String firstName,
+            String middleName,
+            String lastName
+    ) {
+        initializePages();
+
+        navigationPage.navigateToAddEmployee();
+
+        addEmployeePage.addEmployee(
+                firstName,
+                middleName,
+                lastName
         );
     }
 }

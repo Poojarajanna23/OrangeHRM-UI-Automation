@@ -1,50 +1,71 @@
 package stepdefinitions;
 
-import factory.DriverFactory;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import org.junit.Assert;
+import org.junit.jupiter.api.Assertions;
+import pages.AddEmployeePage;
 import pages.NavigationPage;
 
 public class NavigationSteps {
 
     private NavigationPage navigationPage;
+    private AddEmployeePage addEmployeePage;
 
-    private void initializePage() {
+    private void initializePages() {
 
         if (navigationPage == null) {
+            navigationPage = new NavigationPage(
+                    DriverFactory.getDriver()
+            );
+        }
 
-            navigationPage =
-                    new NavigationPage(
-                            DriverFactory.getDriver()
-                    );
+        if (addEmployeePage == null) {
+            addEmployeePage = new AddEmployeePage(
+                    DriverFactory.getDriver()
+            );
         }
     }
 
-    @When("I select the {string} module")
-    public void selectModule(
-            String moduleName) {
+    @When("the user navigates to PIM")
+    public void theUserNavigatesToPim() {
 
-        initializePage();
+        initializePages();
 
-        navigationPage.selectModule(
-                moduleName
-        );
+        navigationPage.navigateToPim();
     }
 
-    @Then("the {string} page heading should be displayed")
-    public void verifyPageHeading(
-            String expectedHeading) {
+    @When("the user navigates to Add Employee")
+    public void theUserNavigatesToAddEmployee() {
 
-        initializePage();
+        initializePages();
 
-        Assert.assertTrue(
-                "Page heading was not displayed: "
-                        + expectedHeading,
-                navigationPage
-                        .isPageHeadingDisplayed(
-                                expectedHeading
-                        )
+        navigationPage.navigateToAddEmployee();
+    }
+
+    @When("the user navigates to Employee List")
+    public void theUserNavigatesToEmployeeList() {
+
+        initializePages();
+
+        navigationPage.navigateToEmployeeList();
+    }
+
+    @When("the user navigates to Dashboard")
+    public void theUserNavigatesToDashboard() {
+
+        initializePages();
+
+        navigationPage.navigateToDashboard();
+    }
+
+    @Then("the Add Employee page should be displayed")
+    public void theAddEmployeePageShouldBeDisplayed() {
+
+        initializePages();
+
+        Assertions.assertTrue(
+                addEmployeePage.isAddEmployeePageDisplayed(),
+                "Add Employee page is not displayed."
         );
     }
 }

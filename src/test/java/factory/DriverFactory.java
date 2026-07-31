@@ -33,7 +33,8 @@ public final class DriverFactory {
     ) {
         if (isDriverInitialized()) {
             throw new IllegalStateException(
-                    "WebDriver is already initialized for the current thread."
+                    "WebDriver is already initialized "
+                            + "for the current thread."
             );
         }
 
@@ -41,13 +42,18 @@ public final class DriverFactory {
 
         if (ConfigReader.isLocalExecution()) {
             driver = createLocalDriver();
+
         } else if (ConfigReader.isSauceExecution()) {
+            validateSauceConfiguration();
             driver = createSauceDriver(scenarioName);
+
         } else {
             throw new IllegalArgumentException(
                     "Unsupported execution environment: "
-                            + ConfigReader.getExecutionEnvironment()
-                            + ". Use local or sauce."
+                            + ConfigReader
+                            .getExecutionEnvironment()
+                            + ". Supported values are "
+                            + "'local' and 'sauce'."
             );
         }
 
@@ -60,27 +66,29 @@ public final class DriverFactory {
     private static WebDriver createLocalDriver() {
         String browser = normalizeBrowserName();
 
-        switch (browser) {
-            case "chrome":
-                return createLocalChromeDriver();
+        return switch (browser) {
+            case "chrome" ->
+                    createLocalChromeDriver();
 
-            case "firefox":
-                return createLocalFirefoxDriver();
+            case "firefox" ->
+                    createLocalFirefoxDriver();
 
-            case "edge":
-                return createLocalEdgeDriver();
+            case "edge" ->
+                    createLocalEdgeDriver();
 
-            default:
-                throw new IllegalArgumentException(
-                        "Unsupported local browser: " + browser
-                );
-        }
+            default ->
+                    throw new IllegalArgumentException(
+                            "Unsupported local browser: "
+                                    + browser
+                    );
+        };
     }
 
     private static WebDriver createLocalChromeDriver() {
         WebDriverManager.chromedriver().setup();
 
-        ChromeOptions options = new ChromeOptions();
+        ChromeOptions options =
+                new ChromeOptions();
 
         options.addArguments(
                 "--disable-notifications",
@@ -100,10 +108,15 @@ public final class DriverFactory {
     private static WebDriver createLocalFirefoxDriver() {
         WebDriverManager.firefoxdriver().setup();
 
-        FirefoxOptions options = new FirefoxOptions();
+        FirefoxOptions options =
+                new FirefoxOptions();
 
         if (ConfigReader.isHeadless()) {
-            options.addArguments("-headless");
+            options.addArguments(
+                    "-headless",
+                    "--width=1920",
+                    "--height=1080"
+            );
         }
 
         return new FirefoxDriver(options);
@@ -112,7 +125,8 @@ public final class DriverFactory {
     private static WebDriver createLocalEdgeDriver() {
         WebDriverManager.edgedriver().setup();
 
-        EdgeOptions options = new EdgeOptions();
+        EdgeOptions options =
+                new EdgeOptions();
 
         options.addArguments(
                 "--disable-notifications",
@@ -134,46 +148,49 @@ public final class DriverFactory {
     ) {
         String browser = normalizeBrowserName();
 
-        switch (browser) {
-            case "chrome":
-                ChromeOptions chromeOptions =
+        return switch (browser) {
+            case "chrome" -> {
+                ChromeOptions options =
                         new ChromeOptions();
 
                 configureSauceCapabilities(
-                        chromeOptions,
+                        options,
                         scenarioName
                 );
 
-                return createRemoteDriver(chromeOptions);
+                yield createRemoteDriver(options);
+            }
 
-            case "firefox":
-                FirefoxOptions firefoxOptions =
+            case "firefox" -> {
+                FirefoxOptions options =
                         new FirefoxOptions();
 
                 configureSauceCapabilities(
-                        firefoxOptions,
+                        options,
                         scenarioName
                 );
 
-                return createRemoteDriver(firefoxOptions);
+                yield createRemoteDriver(options);
+            }
 
-            case "edge":
-                EdgeOptions edgeOptions =
+            case "edge" -> {
+                EdgeOptions options =
                         new EdgeOptions();
 
                 configureSauceCapabilities(
-                        edgeOptions,
+                        options,
                         scenarioName
                 );
 
-                return createRemoteDriver(edgeOptions);
+                yield createRemoteDriver(options);
+            }
 
-            default:
-                throw new IllegalArgumentException(
-                        "Unsupported Sauce Labs browser: "
-                                + browser
-                );
-        }
+            default ->
+                    throw new IllegalArgumentException(
+                            "Unsupported Sauce Labs browser: "
+                                    + browser
+                    );
+        };
     }
 
     private static void configureSauceCapabilities(
@@ -237,7 +254,9 @@ public final class DriverFactory {
     private static String createSauceJobName(
             String scenarioName
     ) {
-        if (scenarioName == null || scenarioName.isBlank()) {
+        if (scenarioName == null
+                || scenarioName.isBlank()) {
+
             return ConfigReader.getJobName();
         }
 
@@ -251,7 +270,9 @@ public final class DriverFactory {
     ) {
         try {
             URL sauceUrl =
-                    new URL(ConfigReader.getSauceUrl());
+                    new URL(
+                            ConfigReader.getSauceUrl()
+                    );
 
             return new RemoteWebDriver(
                     sauceUrl,
@@ -263,6 +284,26 @@ public final class DriverFactory {
                     "Invalid Sauce Labs URL: "
                             + ConfigReader.getSauceUrl(),
                     exception
+            );
+        }
+    }
+
+    private static void validateSauceConfiguration() {
+        if (ConfigReader
+                .getSauceUsername()
+                .isBlank()) {
+
+            throw new IllegalStateException(
+                    "SAUCE_USERNAME is missing."
+            );
+        }
+
+        if (ConfigReader
+                .getSauceAccessKey()
+                .isBlank()) {
+
+            throw new IllegalStateException(
+                    "SAUCE_ACCESS_KEY is missing."
             );
         }
     }
@@ -303,6 +344,7 @@ public final class DriverFactory {
                     .manage()
                     .window()
                     .maximize();
+
         } catch (RuntimeException exception) {
             System.out.println(
                     "Browser window could not be maximized: "
@@ -312,8 +354,15 @@ public final class DriverFactory {
     }
 
     private static String normalizeBrowserName() {
-        return ConfigReader
-                .getBrowser()
+        String browser = ConfigReader.getBrowser();
+
+        if (browser == null || browser.isBlank()) {
+            throw new IllegalStateException(
+                    "Browser configuration is missing."
+            );
+        }
+
+        return browser
                 .trim()
                 .toLowerCase(Locale.ROOT);
     }
