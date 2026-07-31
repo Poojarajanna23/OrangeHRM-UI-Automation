@@ -1,12 +1,13 @@
 package stepdefinitions;
 
+import org.junit.Assert;
 import utils.ConfigReader;
 import factory.DriverFactory;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import org.junit.jupiter.api.Assertions;
+
 import pages.AddEmployeePage;
 import pages.DashboardPage;
 import pages.LoginPage;
@@ -63,9 +64,9 @@ public class EmployeeSteps {
 
         loginPage.clickLogin();
 
-        Assertions.assertTrue(
-                dashboardPage.isDashboardDisplayed(),
-                "Dashboard was not displayed after login."
+        Assert.assertTrue( "Dashboard was not displayed after login.",
+                dashboardPage.isDashboardDisplayed()
+
         );
     }
 
@@ -75,9 +76,9 @@ public class EmployeeSteps {
 
         navigationPage.navigateToAddEmployee();
 
-        Assertions.assertTrue(
-                addEmployeePage.isAddEmployeePageDisplayed(),
-                "Add Employee page was not displayed."
+      Assert.assertTrue("Add Employee page was not displayed.",
+                addEmployeePage.isAddEmployeePageDisplayed()
+
         );
     }
 
@@ -115,9 +116,9 @@ public class EmployeeSteps {
     public void theEmployeeShouldBeCreatedSuccessfully() {
         initializePages();
 
-        Assertions.assertTrue(
-                addEmployeePage.isEmployeeCreatedSuccessfully(),
-                "The Personal Details page was not displayed."
+        Assert.assertTrue("The Personal Details page was not displayed.",
+                addEmployeePage.isEmployeeCreatedSuccessfully()
+
         );
     }
 

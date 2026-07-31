@@ -3,7 +3,8 @@ package stepdefinitions;
 import factory.DriverFactory;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import org.junit.jupiter.api.Assertions;
+
+import org.junit.Assert;
 import pages.AddEmployeePage;
 import pages.NavigationPage;
 
@@ -64,9 +65,9 @@ public class NavigationSteps {
 
         initializePages();
 
-        Assertions.assertTrue(
-                addEmployeePage.isAddEmployeePageDisplayed(),
-                "Add Employee page is not displayed."
+        Assert.assertTrue("Add Employee page is not displayed.",
+                addEmployeePage.isAddEmployeePageDisplayed()
+
         );
     }
 }
