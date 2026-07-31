@@ -5,85 +5,182 @@ import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
 import io.qameta.allure.Allure;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
 import utils.ConfigReader;
 
 import java.io.ByteArrayInputStream;
 
 public class Hooks {
 
-    private static final Logger LOGGER =
-            LogManager.getLogger(Hooks.class);
+    @Before(order = 0)
+    public void setUp(
+            Scenario scenario
+    ) {
+        try {
+            System.out.println(
+                    "Starting scenario: "
+                            + scenario.getName()
+            );
 
-    @Before
-    public void beforeScenario(
-            Scenario scenario) {
+            System.out.println(
+                    "Execution environment: "
+                            + ConfigReader
+                            .getExecutionEnvironment()
+            );
 
-        LOGGER.info(
-                "Starting scenario: {}",
-                scenario.getName()
-        );
+            System.out.println(
+                    "Browser: "
+                            + ConfigReader.getBrowser()
+            );
 
-        DriverFactory.createDriver();
+            DriverFactory.initializeDriver(
+                    scenario.getName()
+            );
 
-        Allure.addAttachment(
-                "Environment",
-                ConfigReader.get("environment")
-        );
+            DriverFactory
+                    .getDriver()
+                    .get(ConfigReader.getBaseUrl());
 
-        Allure.addAttachment(
-                "Browser",
-                ConfigReader.get("browser")
-        );
+        } catch (RuntimeException exception) {
+            System.err.println(
+                    "Failed to initialize scenario: "
+                            + scenario.getName()
+            );
+
+            DriverFactory.quitDriver();
+
+            throw exception;
+        }
     }
 
-    @After
-    public void afterScenario(
-            Scenario scenario) {
+    @After(order = 0)
+    public void tearDown(
+            Scenario scenario
+    ) {
+        if (!DriverFactory.isDriverInitialized()) {
+            System.out.println(
+                    "Driver was not initialized for scenario: "
+                            + scenario.getName()
+            );
+
+            return;
+        }
+
+        WebDriver driver = DriverFactory.getDriver();
 
         try {
-
             if (scenario.isFailed()) {
-
-                LOGGER.error(
-                        "Scenario failed: {}",
-                        scenario.getName()
-                );
-
-                byte[] screenshot =
-                        ((TakesScreenshot)
-                                DriverFactory.getDriver())
-                                .getScreenshotAs(
-                                        OutputType.BYTES
-                                );
-
-                scenario.attach(
-                        screenshot,
-                        "image/png",
-                        "Failure screenshot"
-                );
-
-                Allure.addAttachment(
-                        "Failure screenshot",
-                        new ByteArrayInputStream(
-                                screenshot
-                        )
-                );
-
-            } else {
-
-                LOGGER.info(
-                        "Scenario passed: {}",
-                        scenario.getName()
+                attachFailureScreenshot(
+                        driver,
+                        scenario
                 );
             }
 
-        } finally {
+            updateSauceResult(
+                    driver,
+                    scenario
+            );
 
+        } catch (RuntimeException exception) {
+            System.err.println(
+                    "Cleanup failed for scenario "
+                            + scenario.getName()
+                            + ": "
+                            + exception.getMessage()
+            );
+        } finally {
             DriverFactory.quitDriver();
+
+            System.out.println(
+                    "Finished scenario: "
+                            + scenario.getName()
+            );
+        }
+    }
+
+    private void attachFailureScreenshot(
+            WebDriver driver,
+            Scenario scenario
+    ) {
+        if (!(driver instanceof TakesScreenshot)) {
+            System.out.println(
+                    "Current driver does not support screenshots."
+            );
+
+            return;
+        }
+
+        try {
+            byte[] screenshot =
+                    ((TakesScreenshot) driver)
+                            .getScreenshotAs(OutputType.BYTES);
+
+            String attachmentName =
+                    scenario.getName()
+                            + " - Failure Screenshot";
+
+            scenario.attach(
+                    screenshot,
+                    "image/png",
+                    attachmentName
+            );
+
+            Allure.addAttachment(
+                    attachmentName,
+                    "image/png",
+                    new ByteArrayInputStream(screenshot),
+                    ".png"
+            );
+
+        } catch (RuntimeException exception) {
+            System.err.println(
+                    "Unable to capture screenshot: "
+                            + exception.getMessage()
+            );
+        }
+    }
+
+    private void updateSauceResult(
+            WebDriver driver,
+            Scenario scenario
+    ) {
+        if (!ConfigReader.isSauceExecution()) {
+            return;
+        }
+
+        if (!(driver instanceof JavascriptExecutor)) {
+            System.out.println(
+                    "Sauce result could not be updated because "
+                            + "the driver does not support JavaScript."
+            );
+
+            return;
+        }
+
+        String result =
+                scenario.isFailed()
+                        ? "failed"
+                        : "passed";
+
+        try {
+            ((JavascriptExecutor) driver)
+                    .executeScript(
+                            "sauce:job-result=" + result
+                    );
+
+            System.out.println(
+                    "Sauce Labs job marked as: "
+                            + result
+            );
+
+        } catch (RuntimeException exception) {
+            System.err.println(
+                    "Unable to update Sauce Labs status: "
+                            + exception.getMessage()
+            );
         }
     }
 }

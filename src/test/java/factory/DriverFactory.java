@@ -1,14 +1,23 @@
 package factory;
 
 import io.github.bonigarcia.wdm.WebDriverManager;
+import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
 import utils.ConfigReader;
 
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 
 public final class DriverFactory {
 
@@ -19,99 +28,323 @@ public final class DriverFactory {
         // Prevent object creation.
     }
 
-    public static void createDriver() {
-
-        String browser =
-                ConfigReader.get("browser").toLowerCase();
-
-        boolean headless =
-                ConfigReader.getBoolean("headless");
-
-        WebDriver webDriver;
-
-        switch (browser) {
-
-            case "chrome":
-
-                WebDriverManager.chromedriver().setup();
-
-                ChromeOptions chromeOptions =
-                        new ChromeOptions();
-
-                if (headless) {
-                    chromeOptions.addArguments(
-                            "--headless=new"
-                    );
-                }
-
-                chromeOptions.addArguments(
-                        "--window-size=1920,1080",
-                        "--disable-notifications",
-                        "--no-sandbox",
-                        "--disable-dev-shm-usage"
-                );
-
-                webDriver =
-                        new ChromeDriver(chromeOptions);
-
-                break;
-
-            case "firefox":
-
-                WebDriverManager.firefoxdriver().setup();
-
-                FirefoxOptions firefoxOptions =
-                        new FirefoxOptions();
-
-                if (headless) {
-                    firefoxOptions.addArguments(
-                            "-headless"
-                    );
-                }
-
-                webDriver =
-                        new FirefoxDriver(firefoxOptions);
-
-                break;
-
-            default:
-                throw new IllegalArgumentException(
-                        "Unsupported browser: " + browser
-                );
-        }
-
-        webDriver.manage()
-                .timeouts()
-                .pageLoadTimeout(
-                        Duration.ofSeconds(
-                                ConfigReader.getInt(
-                                        "page.load.timeout.seconds"
-                                )
-                        )
-                );
-
-        DRIVER.set(webDriver);
-    }
-
-    public static WebDriver getDriver() {
-
-        WebDriver webDriver = DRIVER.get();
-
-        if (webDriver == null) {
+    public static void initializeDriver(
+            String scenarioName
+    ) {
+        if (isDriverInitialized()) {
             throw new IllegalStateException(
-                    "WebDriver has not been initialized"
+                    "WebDriver is already initialized for the current thread."
             );
         }
 
-        return webDriver;
+        WebDriver driver;
+
+        if (ConfigReader.isLocalExecution()) {
+            driver = createLocalDriver();
+        } else if (ConfigReader.isSauceExecution()) {
+            driver = createSauceDriver(scenarioName);
+        } else {
+            throw new IllegalArgumentException(
+                    "Unsupported execution environment: "
+                            + ConfigReader.getExecutionEnvironment()
+                            + ". Use local or sauce."
+            );
+        }
+
+        DRIVER.set(driver);
+
+        configureTimeouts();
+        configureWindow();
+    }
+
+    private static WebDriver createLocalDriver() {
+        String browser = normalizeBrowserName();
+
+        switch (browser) {
+            case "chrome":
+                return createLocalChromeDriver();
+
+            case "firefox":
+                return createLocalFirefoxDriver();
+
+            case "edge":
+                return createLocalEdgeDriver();
+
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported local browser: " + browser
+                );
+        }
+    }
+
+    private static WebDriver createLocalChromeDriver() {
+        WebDriverManager.chromedriver().setup();
+
+        ChromeOptions options = new ChromeOptions();
+
+        options.addArguments(
+                "--disable-notifications",
+                "--disable-popup-blocking"
+        );
+
+        if (ConfigReader.isHeadless()) {
+            options.addArguments(
+                    "--headless=new",
+                    "--window-size=1920,1080"
+            );
+        }
+
+        return new ChromeDriver(options);
+    }
+
+    private static WebDriver createLocalFirefoxDriver() {
+        WebDriverManager.firefoxdriver().setup();
+
+        FirefoxOptions options = new FirefoxOptions();
+
+        if (ConfigReader.isHeadless()) {
+            options.addArguments("-headless");
+        }
+
+        return new FirefoxDriver(options);
+    }
+
+    private static WebDriver createLocalEdgeDriver() {
+        WebDriverManager.edgedriver().setup();
+
+        EdgeOptions options = new EdgeOptions();
+
+        options.addArguments(
+                "--disable-notifications",
+                "--disable-popup-blocking"
+        );
+
+        if (ConfigReader.isHeadless()) {
+            options.addArguments(
+                    "--headless=new",
+                    "--window-size=1920,1080"
+            );
+        }
+
+        return new EdgeDriver(options);
+    }
+
+    private static WebDriver createSauceDriver(
+            String scenarioName
+    ) {
+        String browser = normalizeBrowserName();
+
+        switch (browser) {
+            case "chrome":
+                ChromeOptions chromeOptions =
+                        new ChromeOptions();
+
+                configureSauceCapabilities(
+                        chromeOptions,
+                        scenarioName
+                );
+
+                return createRemoteDriver(chromeOptions);
+
+            case "firefox":
+                FirefoxOptions firefoxOptions =
+                        new FirefoxOptions();
+
+                configureSauceCapabilities(
+                        firefoxOptions,
+                        scenarioName
+                );
+
+                return createRemoteDriver(firefoxOptions);
+
+            case "edge":
+                EdgeOptions edgeOptions =
+                        new EdgeOptions();
+
+                configureSauceCapabilities(
+                        edgeOptions,
+                        scenarioName
+                );
+
+                return createRemoteDriver(edgeOptions);
+
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported Sauce Labs browser: "
+                                + browser
+                );
+        }
+    }
+
+    private static void configureSauceCapabilities(
+            MutableCapabilities browserOptions,
+            String scenarioName
+    ) {
+        browserOptions.setCapability(
+                "browserVersion",
+                ConfigReader.getBrowserVersion()
+        );
+
+        browserOptions.setCapability(
+                "platformName",
+                ConfigReader.getPlatformName()
+        );
+
+        Map<String, Object> sauceOptions =
+                new HashMap<>();
+
+        sauceOptions.put(
+                "username",
+                ConfigReader.getSauceUsername()
+        );
+
+        sauceOptions.put(
+                "accessKey",
+                ConfigReader.getSauceAccessKey()
+        );
+
+        sauceOptions.put(
+                "build",
+                ConfigReader.getBuildName()
+        );
+
+        sauceOptions.put(
+                "name",
+                createSauceJobName(scenarioName)
+        );
+
+        sauceOptions.put(
+                "screenResolution",
+                "1920x1080"
+        );
+
+        sauceOptions.put(
+                "tags",
+                new String[]{
+                        "OrangeHRM",
+                        "Selenium",
+                        "Cucumber",
+                        ConfigReader.getEnvironment()
+                }
+        );
+
+        browserOptions.setCapability(
+                "sauce:options",
+                sauceOptions
+        );
+    }
+
+    private static String createSauceJobName(
+            String scenarioName
+    ) {
+        if (scenarioName == null || scenarioName.isBlank()) {
+            return ConfigReader.getJobName();
+        }
+
+        return ConfigReader.getJobName()
+                + " - "
+                + scenarioName;
+    }
+
+    private static WebDriver createRemoteDriver(
+            MutableCapabilities browserOptions
+    ) {
+        try {
+            URL sauceUrl =
+                    new URL(ConfigReader.getSauceUrl());
+
+            return new RemoteWebDriver(
+                    sauceUrl,
+                    browserOptions
+            );
+
+        } catch (MalformedURLException exception) {
+            throw new IllegalStateException(
+                    "Invalid Sauce Labs URL: "
+                            + ConfigReader.getSauceUrl(),
+                    exception
+            );
+        }
+    }
+
+    private static void configureTimeouts() {
+        WebDriver driver = getDriver();
+
+        driver.manage()
+                .timeouts()
+                .implicitlyWait(Duration.ZERO);
+
+        driver.manage()
+                .timeouts()
+                .pageLoadTimeout(
+                        Duration.ofSeconds(
+                                ConfigReader
+                                        .getPageLoadTimeoutSeconds()
+                        )
+                );
+
+        driver.manage()
+                .timeouts()
+                .scriptTimeout(
+                        Duration.ofSeconds(
+                                ConfigReader
+                                        .getScriptTimeoutSeconds()
+                        )
+                );
+    }
+
+    private static void configureWindow() {
+        if (ConfigReader.isHeadless()) {
+            return;
+        }
+
+        try {
+            getDriver()
+                    .manage()
+                    .window()
+                    .maximize();
+        } catch (RuntimeException exception) {
+            System.out.println(
+                    "Browser window could not be maximized: "
+                            + exception.getMessage()
+            );
+        }
+    }
+
+    private static String normalizeBrowserName() {
+        return ConfigReader
+                .getBrowser()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+    }
+
+    public static WebDriver getDriver() {
+        WebDriver driver = DRIVER.get();
+
+        if (driver == null) {
+            throw new IllegalStateException(
+                    "WebDriver has not been initialized "
+                            + "for the current thread."
+            );
+        }
+
+        return driver;
+    }
+
+    public static boolean isDriverInitialized() {
+        return DRIVER.get() != null;
     }
 
     public static void quitDriver() {
+        WebDriver driver = DRIVER.get();
 
-        WebDriver webDriver = DRIVER.get();
+        if (driver == null) {
+            return;
+        }
 
-        if (webDriver != null) {
-            webDriver.quit();
+        try {
+            driver.quit();
+        } finally {
             DRIVER.remove();
         }
     }

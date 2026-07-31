@@ -1,65 +1,94 @@
 package utils;
 
+import factory.DriverFactory;
 import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedCondition;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 
-public class WaitUtils {
+public final class WaitUtils {
 
-    private final WebDriverWait wait;
+    private WaitUtils() {
+        // Utility class: prevent object creation.
+    }
 
-    public WaitUtils(WebDriver driver) {
-
-        wait = new WebDriverWait(
-                driver,
+    private static WebDriverWait getWait() {
+        return new WebDriverWait(
+                DriverFactory.getDriver(),
                 Duration.ofSeconds(
-                        ConfigReader.getInt(
-                                "explicit.wait.seconds"
-                        )
+                        ConfigReader.getExplicitWaitSeconds()
                 )
         );
     }
 
-    public WebElement waitForVisibility(
-            By locator) {
-
-        return wait.until(
-                ExpectedConditions
-                        .visibilityOfElementLocated(locator)
+    public static WebElement waitForVisibility(By locator) {
+        return getWait().until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        locator
+                )
         );
     }
 
-    public WebElement waitForClickability(
-            By locator) {
-
-        return wait.until(
-                ExpectedConditions
-                        .elementToBeClickable(locator)
+    public static WebElement waitForVisibility(
+            WebElement element
+    ) {
+        return getWait().until(
+                ExpectedConditions.visibilityOf(element)
         );
     }
 
-    public boolean waitForUrlToContain(
-            String value) {
-
-        return wait.until(
-                ExpectedConditions.urlContains(value)
+    public static WebElement waitForClickability(
+            By locator
+    ) {
+        return getWait().until(
+                ExpectedConditions.elementToBeClickable(
+                        locator
+                )
         );
     }
 
-    public boolean waitForText(
-            By locator,
-            String expectedText) {
-
-        return wait.until(
-                ExpectedConditions
-                        .textToBePresentInElementLocated(
-                                locator,
-                                expectedText
-                        )
+    public static WebElement waitForClickability(
+            WebElement element
+    ) {
+        return getWait().until(
+                ExpectedConditions.elementToBeClickable(
+                        element
+                )
         );
+    }
+
+    public static boolean waitForInvisibility(
+            By locator
+    ) {
+        return getWait().until(
+                ExpectedConditions.invisibilityOfElementLocated(
+                        locator
+                )
+        );
+    }
+
+    public static boolean waitForUrlContains(
+            String partialUrl
+    ) {
+        return getWait().until(
+                ExpectedConditions.urlContains(partialUrl)
+        );
+    }
+
+    public static boolean waitForTitleContains(
+            String partialTitle
+    ) {
+        return getWait().until(
+                ExpectedConditions.titleContains(partialTitle)
+        );
+    }
+
+    public static <T> T waitUntil(
+            ExpectedCondition<T> condition
+    ) {
+        return getWait().until(condition);
     }
 }

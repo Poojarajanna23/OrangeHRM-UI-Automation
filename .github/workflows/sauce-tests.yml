@@ -1,0 +1,114 @@
+name: OrangeHRM Sauce Labs Tests
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  sauce-tests:
+    name: Chrome on Windows 11
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      # Selects qa.properties
+      TEST_ENV: qa
+
+      # Tells DriverFactory to use RemoteWebDriver
+      EXECUTION_ENV: sauce
+
+      # Sauce Labs browser configuration
+      BROWSER: chrome
+      BROWSER_VERSION: latest
+      PLATFORM_NAME: Windows 11
+      HEADLESS: "false"
+
+      # Plain Sauce Labs endpoint — no credentials in this URL
+      SAUCE_URL: https://ondemand.us-west-1.saucelabs.com:443/wd/hub
+
+      # Credentials stored in GitHub repository secrets
+      SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
+      SAUCE_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
+
+      ORANGEHRM_USERNAME: ${{ secrets.ORANGEHRM_USERNAME }}
+      ORANGEHRM_PASSWORD: ${{ secrets.ORANGEHRM_PASSWORD }}
+
+      # Names displayed in Sauce Labs
+      BUILD_NAME: OrangeHRM-GitHub-${{ github.run_number }}
+      JOB_NAME: Chrome-Windows11
+
+      # Optional timeout overrides
+      EXPLICIT_WAIT_SECONDS: "15"
+      PAGE_LOAD_TIMEOUT_SECONDS: "30"
+      SCRIPT_TIMEOUT_SECONDS: "30"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+          cache: maven
+
+      - name: Display Java and Maven versions
+        run: |
+          java -version
+          mvn -version
+
+      - name: Validate required secrets
+        shell: bash
+        run: |
+          if [ -z "$SAUCE_USERNAME" ]; then
+            echo "SAUCE_USERNAME secret is missing."
+            exit 1
+          fi
+
+          if [ -z "$SAUCE_ACCESS_KEY" ]; then
+            echo "SAUCE_ACCESS_KEY secret is missing."
+            exit 1
+          fi
+
+          if [ -z "$ORANGEHRM_USERNAME" ]; then
+            echo "ORANGEHRM_USERNAME secret is missing."
+            exit 1
+          fi
+
+          if [ -z "$ORANGEHRM_PASSWORD" ]; then
+            echo "ORANGEHRM_PASSWORD secret is missing."
+            exit 1
+          fi
+
+          echo "All required secrets are configured."
+
+      - name: Run Selenium Cucumber tests on Sauce Labs
+        run: mvn --batch-mode clean test
+
+      - name: Upload Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-${{ github.run_number }}
+          path: target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ github.run_number }}
+          path: |
+            target/allure-results/
+            allure-results/
+          if-no-files-found: warn
+          retention-days: 14

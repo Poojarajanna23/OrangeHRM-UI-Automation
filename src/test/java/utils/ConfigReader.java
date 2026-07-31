@@ -6,155 +6,283 @@ import java.util.Properties;
 
 public final class ConfigReader {
 
-    private static final Properties DEFAULT_PROPERTIES =
-            new Properties();
-
-    private static final Properties ENVIRONMENT_PROPERTIES =
-            new Properties();
+    private static final Properties CONFIG_PROPERTIES = new Properties();
+    private static final Properties ENVIRONMENT_PROPERTIES = new Properties();
 
     static {
-        loadProperties(
-                DEFAULT_PROPERTIES,
-                "config/config.properties"
-        );
-
-        String environment = getFirstAvailableValue(
-                System.getProperty("environment"),
-                System.getenv("TEST_ENV"),
-                DEFAULT_PROPERTIES.getProperty("environment")
-        );
-
-        loadProperties(
-                ENVIRONMENT_PROPERTIES,
-                "config/" + environment + ".properties"
-        );
+        loadMainConfiguration();
+        loadEnvironmentConfiguration();
     }
 
     private ConfigReader() {
         // Prevent object creation.
     }
 
-    private static void loadProperties(
-            Properties properties,
-            String filePath) {
+    private static void loadMainConfiguration() {
+        loadPropertiesFile(
+                "config/config.properties",
+                CONFIG_PROPERTIES
+        );
+    }
 
+    private static void loadEnvironmentConfiguration() {
+        String environment = getEnvironmentVariable(
+                "TEST_ENV",
+                getConfigProperty("environment", "qa")
+        );
+
+        String environmentFile =
+                "config/" + environment.toLowerCase() + ".properties";
+
+        loadPropertiesFile(
+                environmentFile,
+                ENVIRONMENT_PROPERTIES
+        );
+    }
+
+    private static void loadPropertiesFile(
+            String resourcePath,
+            Properties targetProperties
+    ) {
         try (InputStream inputStream =
                      ConfigReader.class
                              .getClassLoader()
-                             .getResourceAsStream(filePath)) {
+                             .getResourceAsStream(resourcePath)) {
 
             if (inputStream == null) {
                 throw new IllegalStateException(
-                        "Configuration file not found: " + filePath
+                        "Configuration file was not found: "
+                                + resourcePath
                 );
             }
 
-            properties.load(inputStream);
+            targetProperties.load(inputStream);
 
         } catch (IOException exception) {
             throw new IllegalStateException(
-                    "Unable to load configuration file: " + filePath,
+                    "Unable to load configuration file: "
+                            + resourcePath,
                     exception
             );
         }
     }
 
-    public static String get(String key) {
-
-        // First priority: Maven or JVM system property.
-        String value = System.getProperty(key);
-
-        if (isNotBlank(value)) {
-            return value.trim();
-        }
-
-        // Second priority: operating-system environment variable.
-        String environmentVariableName =
-                convertToEnvironmentVariable(key);
-
-        value = System.getenv(environmentVariableName);
-
-        if (isNotBlank(value)) {
-            return value.trim();
-        }
-
-        // Third priority: environment-specific properties.
-        value = ENVIRONMENT_PROPERTIES.getProperty(key);
-
-        if (isNotBlank(value)) {
-            return value.trim();
-        }
-
-        // Fourth priority: default properties.
-        value = DEFAULT_PROPERTIES.getProperty(key);
-
-        if (isNotBlank(value)) {
-            return value.trim();
-        }
-
-        throw new IllegalStateException(
-                "Configuration value not found: " + key
+    public static String getEnvironment() {
+        return getEnvironmentVariable(
+                "TEST_ENV",
+                getConfigProperty("environment", "qa")
         );
     }
 
-    public static String getRequiredSecret(
-            String environmentVariableName) {
-
-        String secret =
-                System.getenv(environmentVariableName);
-
-        if (!isNotBlank(secret)) {
-            throw new IllegalStateException(
-                    "Required secret is missing: "
-                            + environmentVariableName
-            );
-        }
-
-        return secret.trim();
+    public static String getBaseUrl() {
+        return getRequiredEnvironmentProperty("base.url");
     }
 
-    public static int getInt(String key) {
+    public static String getExecutionEnvironment() {
+        return getEnvironmentVariable(
+                "EXECUTION_ENV",
+                getConfigProperty("execution.env", "local")
+        );
+    }
+
+    public static boolean isLocalExecution() {
+        return "local".equalsIgnoreCase(
+                getExecutionEnvironment()
+        );
+    }
+
+    public static boolean isSauceExecution() {
+        return "sauce".equalsIgnoreCase(
+                getExecutionEnvironment()
+        );
+    }
+
+    public static String getBrowser() {
+        return getEnvironmentVariable(
+                "BROWSER",
+                getConfigProperty("browser", "chrome")
+        );
+    }
+
+    public static boolean isHeadless() {
+        String value = getEnvironmentVariable(
+                "HEADLESS",
+                getConfigProperty("headless", "false")
+        );
+
+        return Boolean.parseBoolean(value);
+    }
+
+    public static String getBrowserVersion() {
+        return getEnvironmentVariable(
+                "BROWSER_VERSION",
+                getConfigProperty("browser.version", "latest")
+        );
+    }
+
+    public static String getPlatformName() {
+        return getEnvironmentVariable(
+                "PLATFORM_NAME",
+                getConfigProperty("platform.name", "Windows 11")
+        );
+    }
+
+    public static String getSauceUrl() {
+        return getEnvironmentVariable(
+                "SAUCE_URL",
+                getConfigProperty(
+                        "sauce.url",
+                        "https://ondemand.us-west-1.saucelabs.com:443/wd/hub"
+                )
+        );
+    }
+
+    public static String getSauceUsername() {
+        return getRequiredEnvironmentVariable(
+                "SAUCE_USERNAME"
+        );
+    }
+
+    public static String getSauceAccessKey() {
+        return getRequiredEnvironmentVariable(
+                "SAUCE_ACCESS_KEY"
+        );
+    }
+
+    public static String getBuildName() {
+        return getEnvironmentVariable(
+                "BUILD_NAME",
+                "OrangeHRM-local-build"
+        );
+    }
+
+    public static String getJobName() {
+        return getEnvironmentVariable(
+                "JOB_NAME",
+                "OrangeHRM-"
+                        + getBrowser()
+                        + "-"
+                        + getPlatformName()
+        );
+    }
+
+    public static String getOrangeHrmUsername() {
+        return getRequiredEnvironmentVariable(
+                "ORANGEHRM_USERNAME"
+        );
+    }
+
+    public static String getOrangeHrmPassword() {
+        return getRequiredEnvironmentVariable(
+                "ORANGEHRM_PASSWORD"
+        );
+    }
+
+    public static long getExplicitWaitSeconds() {
+        return getLongValue(
+                "EXPLICIT_WAIT_SECONDS",
+                "explicit.wait.seconds",
+                15
+        );
+    }
+
+    public static long getPageLoadTimeoutSeconds() {
+        return getLongValue(
+                "PAGE_LOAD_TIMEOUT_SECONDS",
+                "page.load.timeout.seconds",
+                30
+        );
+    }
+
+    public static long getScriptTimeoutSeconds() {
+        return getLongValue(
+                "SCRIPT_TIMEOUT_SECONDS",
+                "script.timeout.seconds",
+                30
+        );
+    }
+
+    private static long getLongValue(
+            String environmentVariable,
+            String propertyName,
+            long defaultValue
+    ) {
+        String value = getEnvironmentVariable(
+                environmentVariable,
+                getConfigProperty(
+                        propertyName,
+                        String.valueOf(defaultValue)
+                )
+        );
 
         try {
-            return Integer.parseInt(get(key));
-
+            return Long.parseLong(value);
         } catch (NumberFormatException exception) {
-
             throw new IllegalStateException(
-                    "Configuration value must be numeric: " + key,
+                    "Invalid numeric value for "
+                            + propertyName
+                            + ": "
+                            + value,
                     exception
             );
         }
     }
 
-    public static boolean getBoolean(String key) {
-        return Boolean.parseBoolean(get(key));
-    }
+    private static String getConfigProperty(
+            String propertyName,
+            String defaultValue
+    ) {
+        String value =
+                CONFIG_PROPERTIES.getProperty(propertyName);
 
-    private static String convertToEnvironmentVariable(
-            String key) {
-
-        return key.toUpperCase()
-                .replace(".", "_")
-                .replace("-", "_");
-    }
-
-    private static boolean isNotBlank(String value) {
-        return value != null && !value.isBlank();
-    }
-
-    private static String getFirstAvailableValue(
-            String... values) {
-
-        for (String value : values) {
-
-            if (isNotBlank(value)) {
-                return value.trim();
-            }
+        if (value == null || value.isBlank()) {
+            return defaultValue;
         }
 
-        throw new IllegalStateException(
-                "Execution environment is not configured"
-        );
+        return value.trim();
+    }
+
+    private static String getRequiredEnvironmentProperty(
+            String propertyName
+    ) {
+        String value =
+                ENVIRONMENT_PROPERTIES.getProperty(propertyName);
+
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Required environment property is missing: "
+                            + propertyName
+            );
+        }
+
+        return value.trim();
+    }
+
+    private static String getEnvironmentVariable(
+            String variableName,
+            String defaultValue
+    ) {
+        String value = System.getenv(variableName);
+
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+
+        return value.trim();
+    }
+
+    private static String getRequiredEnvironmentVariable(
+            String variableName
+    ) {
+        String value = System.getenv(variableName);
+
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Required environment variable is missing: "
+                            + variableName
+            );
+        }
+
+        return value.trim();
     }
 }
