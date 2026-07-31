@@ -21,18 +21,42 @@ public class LoginPage {
         this.driver = driver;
     }
 
+    public boolean isLoginPageDisplayed() {
+
+        return WaitUtils
+                .waitForVisibility(usernameInput)
+                .isDisplayed();
+    }
+
     public void enterUsername(String username) {
+
+        WaitUtils.waitForVisibility(usernameInput)
+                .clear();
+
         WaitUtils.waitForVisibility(usernameInput)
                 .sendKeys(username);
     }
 
     public void enterPassword(String password) {
+
+        WaitUtils.waitForVisibility(passwordInput)
+                .clear();
+
         WaitUtils.waitForVisibility(passwordInput)
                 .sendKeys(password);
     }
 
     public void clickLogin() {
+
         WaitUtils.waitForClickability(loginButton)
                 .click();
+    }
+
+    public void login(String username,
+                      String password) {
+
+        enterUsername(username);
+        enterPassword(password);
+        clickLogin();
     }
 }

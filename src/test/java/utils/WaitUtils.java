@@ -1,5 +1,6 @@
 package utils;
 
+import factory.DriverFactory;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedCondition;
@@ -23,7 +24,9 @@ public final class WaitUtils {
         );
     }
 
-    public static WebElement waitForVisibility(By locator) {
+    public static WebElement waitForVisibility(
+            By locator
+    ) {
         return getWait().until(
                 ExpectedConditions.visibilityOfElementLocated(
                         locator
